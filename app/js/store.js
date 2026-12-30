@@ -123,7 +123,8 @@ const goneAt = new Map();
 export function remove(id) {
   const e = db.rates[id];
   if (!e) return;
-  if (e.rateId) db.removed.push({ id, rateId: e.rateId });
+  // Номера записи может не быть, если ответ на добавление потерялся. Тогда он выясняется при отправке.
+  if (e.rateId || db.linked) db.removed.push({ id, rateId: e.rateId });
   goneAt.set(id, Date.now());
   delete db.rates[id];
   save();
@@ -162,7 +163,10 @@ async function push() {
   while (linked()) {
     const r = db.removed.find(x => !skip.has(x));
     if (r) {
-      try { await api.dropRate(r.rateId); } catch (e) {
+      try {
+        r.rateId ||= (await api.findRate(r.id))?.id;
+        if (r.rateId) await api.dropRate(r.rateId);
+      } catch (e) {
         if (!refused(e)) throw e;
         if (e.status !== 404) { skip.add(r); continue; }
       }
@@ -183,7 +187,12 @@ async function push() {
       continue;
     }
     const now = db.rates[id];
-    if (!now) { if (!e.rateId) db.removed.push({ id, rateId: res.id }); save(); continue; }
+    if (!now) {
+      const gone = db.removed.find(x => x.id === id);
+      if (gone) gone.rateId = res.id; else if (!e.rateId) db.removed.push({ id, rateId: res.id });
+      save();
+      continue;
+    }
     now.rateId = res.id;
     if (now.dirty === mark) {
       delete now.dirty;

@@ -94,6 +94,15 @@ export async function logic(run) {
     SIM.server.site(c[12].id, { status: 'planned' }); app.store.update(c[12], { score: 10 }); await app.settle(); same(app);
   });
 
+  await run('убранный тайтл не возвращается, даже если ответ на добавление потерян', async () => {
+    reset(23); let app = await open(); await app.login(); await until(() => app.store.pulledAt, 'сверка');
+    const t = SIM.server.catalog[0], f = SIM.server.fetch.bind(SIM.server); let lost = 0;
+    SIM.server.fetch = async (p, o) => { const r = await f(p, o); if (o.method === 'POST' && p.startsWith('/api/v2') && !lost++) throw new TypeError('Failed to fetch'); return r; };
+    app.store.update(t, { status: 'planned' }); await until(() => lost, 'потерянный ответ'); await wait(500);
+    eq(SIM.server.rates.size, 1, 'сервер запомнил'); app.store.remove(t.id); await until(() => !SIM.server.rates.size, 'удаление на сервере');
+    await app.store.pull(); eq(app.store.all().length, 0, 'тайтлов на телефоне');
+  });
+
   await run('отказ по одному тайтлу не держит остальные', async () => {
     reset(17); const app = await open(); await app.login(); await until(() => app.store.pulledAt, 'сверка');
     const c = SIM.server.catalog, h = SIM.server.handle.bind(SIM.server);

@@ -10,19 +10,10 @@ const PEOPLE = [
   { name: 'с учётной записью и плохой связью', days: 90, login: 3, flaky: 0.12, offline: 0.2 },
 ];
 
-// Одному зрителю подборка может не угадать, поэтому попадание во вкус оценивается по всем вместе.
-const hits = [];
-export async function tasteCheck(run) {
-  if (hits.length < 6) return;
-  await run('подборка по вкусу', async () => {
-    const [a, b] = [0, 1].map(i => hits.reduce((n, x) => n + x[i], 0) / hits.length);
-    ok(a > b * 1.5, `в среднем ${a} против ${b} в каталоге`);
-    return `в среднем ${Math.round(a * 100)}% при ${Math.round(b * 100)}% в каталоге, зрителей ${hits.length}`;
-  });
-}
+export const hits = [];
 
 export async function viewer(run, seed) {
-  for (const [k, who] of PEOPLE.entries()) await run(`зритель ${who.name}, ${who.days} дней`, () => live(who, seed * 10 + k));
+  for (const [k, who] of PEOPLE.entries()) await run(`набор ${seed}, зритель ${who.name}, ${who.days} дней`, () => live(who, seed * 10 + k));
 }
 
 async function live(who, seed) {

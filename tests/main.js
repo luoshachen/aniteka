@@ -1,6 +1,6 @@
 import { SIM } from './kit.js';
 import { logic } from './logic.js';
-import { viewer, tasteCheck } from './viewer.js';
+import { viewer, hits } from './viewer.js';
 import { monkey } from './monkey.js';
 import { live } from './live.js';
 
@@ -21,10 +21,7 @@ async function run(name, f) {
 }
 if (P.get('live')) await live(run, say);
 else {
-  await say('Логика и обмен'); await logic(run);
-  for (let s = Number(P.get('first') || 1), n = Number(P.get('seeds') || 1); n--; s++) {
-    await say(`Набор случайностей ${s}`); await viewer(run, s); await monkey(run, s);
-  }
-  await tasteCheck(run);
+  if (P.get('logic')) await logic(run);
+  for (const s of (P.get('list') || '').split(',').filter(Boolean).map(Number)) { await viewer(run, s); await monkey(run, s); }
 }
-await post({ passed, failed });
+await post({ job: P.get('job'), passed, failed, hits });

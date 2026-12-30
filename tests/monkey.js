@@ -4,7 +4,7 @@ import { rng } from './server.js';
 /* Случайные нажатия: всё, что видно на экране, в любом порядке, с обрывами связи и перезапусками. */
 export async function monkey(run, seed) {
   for (const [name, o] of [['без входа', {}], ['с входом и сбоями связи', { login: true, flaky: 0.1 }]]) {
-    await run(`случайные нажатия ${name}`, async () => {
+    await run(`набор ${seed}, случайные нажатия ${name}`, async () => {
       reset(seed + 500, {}); const r = rng(seed + (o.login ? 900 : 300)); let app = await open(); const trail = [], seen = new Set();
       if (o.login) { await app.login(); await until(() => app.store.pulledAt, 'сверка'); SIM.server.flaky = o.flaky; }
       SIM.server.catalog.slice(0, 25).forEach((a, i) => app.store.update(a, i % 3 ? { status: 'watching' } : { status: 'planned' }));
