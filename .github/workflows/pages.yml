@@ -1,0 +1,34 @@
+# Каждая отправка в main проходит проверки и, если они успешны, публикуется на GitHub Pages.
+name: Публикация
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверки
+        run: python3 tests/run.py --seeds 2
+      - name: Номер версии
+        run: |
+          sed -i "s/const VERSION = 'dev'/const VERSION = '${GITHUB_SHA::10}'/" app/sw.js
+          grep -q "VERSION = '${GITHUB_SHA::10}'" app/sw.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
+      - id: deploy
+        uses: actions/deploy-pages@v4
